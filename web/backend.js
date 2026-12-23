@@ -2,8 +2,9 @@
 (() => {
   const w = new Worker('worker.js', { type: 'module' }), wait = new Map();
   let n = 0, dead = null;
-  const fail = t => { dead = Error(t); for (const p of wait.values()) p.no(dead); wait.clear(); };
+  const fail = t => { dead = Error(t); document.querySelector('#boot').textContent = ''; for (const p of wait.values()) p.no(dead); wait.clear(); };
   w.onmessage = ({ data: d }) => {
+    if (d.boot != null) return void (document.querySelector('#boot').textContent = d.boot);
     if (d.progress) return msg(d.progress);
     if (d.fatal) return fail(d.fatal);
     const p = wait.get(d.n); wait.delete(d.n); p?.ok(new Response(d.body, { status: d.status, headers: { 'Content-Type': d.type } }));

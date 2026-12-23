@@ -20,7 +20,7 @@ SHEETS = {"A4": (297, 210), "A4-V": (210, 297), "A3": (420, 297), "A2": (594, 42
 SCALES = [50, 20, 10, 5, 2, 1, 1 / 2, 1 / 5, 1 / 10, 1 / 20, 1 / 50, 1 / 100]
 DENSITY = {"PLA": 1.24, "PETG": 1.27, "ABS": 1.04, "ASA": 1.07, "TPU": 1.21, "PA (nylon)": 1.13, "PC": 1.20}
 TITLES = {"front": "", "top": "", "side": "", "iso": ""}
-TB_W, TB_H = 180, 40
+TB_W, TB_H = 180, 30
 AXN = "XYZ"
 
 
@@ -982,57 +982,48 @@ class Drawing:
                     if i:
                         L(xx, a, xx + 5, a, "KOTY")
                     T(xx + 2.5, mid - 1.1, 2.2, "ABCDEFGHJK"[i], "m")
-        # razítko 180 × 40
+        # razítko 180 × 30
         X, Y = x1 - TB_W, y0
         box(X, Y, x1, Y + TB_H)
         thin = "KOTY"
-        for r in (10, 20, 30):
+        for r in (10, 20):
             L(X, Y + r, X + 118, Y + r, thin)
         L(X + 118, Y, X + 118, Y + TB_H)
-        for r in (12, 24):
+        for r in (10, 19):
             L(X + 118, Y + r, x1, Y + r, thin)
         mat = m.get("material") or "PLA"
-        dens = DENSITY.get(mat, 1.24)
-        mesh = self.m.mesh
-        vol = abs(float(mesh.volume)) / 1000
-        try:
-            walls, infill = int(m.get("walls") or 3), float(m.get("infill") or 20)
-        except (TypeError, ValueError):
-            walls, infill = 3, 20.0
-        shell = min(vol, float(mesh.area) * walls * .45 / 1000)
-        mass = dens * (shell + (vol - shell) * infill / 100)
+        vol = abs(float(self.m.mesh.volume)) / 1000
+        mass = DENSITY.get(mat, 1.24) * vol
         def cell(cx_, cy_, w, lab, val, h=2.5):
             T(cx_ + 1.2, cy_ + 7.2, 1.6, lab)
             fit(cx_ + 1.2, cy_ + 2, h, val, w - 2.4)
         cells = [
-            [(40, "Materiál", mat), (38, "Hmotnost (odhad)", f"{fmt(round(mass, 1))} g"), (40, "Obecná tolerance", m.get("tol") or "±0,2 mm")],
-            [(40, "Vrstva", m.get("layer") or "0,2 mm"), (38, "Stěny / výplň", f"{walls} / {fmt(infill)} %"),
-             (40, "Podpěry", m.get("supports") or "–")],
+            [(40, "Materiál", mat), (38, "Hmotnost plného dílu", f"{fmt(round(mass, 1))} g"), (40, "Obecná tolerance", m.get("tol") or "±0,2 mm")],
             [(40, "Kreslil", m.get("author") or ""), (38, "Datum", m.get("date") or date.today().strftime("%d.%m.%Y")),
              (40, "Rozměry", "mm")],
             [(40, "Formát", f.replace("-V", "")), (38, "List", "1 / 1"), (40, "Revize", m.get("rev") or "A")],
         ]
         for i, row in enumerate(cells):
-            a, yb = X, Y + 30 - 10 * i
+            a, yb = X, Y + 20 - 10 * i
             for j, (w, lab, val) in enumerate(row):
                 cell(a, yb, w, lab, val); a += w
                 if j < 2:
                     L(a, yb, a, yb + 10, thin)
         R = X + 118
-        T(R + 1.2, Y + 37.2, 1.6, "Název")
-        fit(R + 1.2, Y + 28.5, 4.5, m.get("title") or "Díl", 59.5)
-        T(R + 1.2, Y + 21.2, 1.6, "Číslo výkresu")
-        fit(R + 1.2, Y + 14.5, 3.5, m.get("number") or "–", 59.5)
-        L(R + 31, Y, R + 31, Y + 12, thin)
-        T(R + 1.2, Y + 9.2, 1.6, "Měřítko")
-        T(R + 1.2, Y + 2.5, 4, scale_text(s))
+        T(R + 1.2, Y + 27.2, 1.6, "Název")
+        fit(R + 1.2, Y + 20.8, 4.5, m.get("title") or "Díl", 59.5)
+        T(R + 1.2, Y + 16.4, 1.6, "Číslo výkresu")
+        fit(R + 1.2, Y + 11.4, 3.5, m.get("number") or "–", 59.5)
+        L(R + 31, Y, R + 31, Y + 10, thin)
+        T(R + 1.2, Y + 7.4, 1.6, "Měřítko")
+        T(R + 1.2, Y + 2, 4, scale_text(s))
         # značka promítání v 1. kvadrantu
-        q, r = R + 40, Y + 6
+        q, r = R + 40, Y + 5
         for a in ((q - 5, r - 1.75, q - 5, r + 1.75), (q + 2, r - 3.5, q + 2, r + 3.5),
                   (q - 5, r + 1.75, q + 2, r + 3.5), (q - 5, r - 1.75, q + 2, r - 3.5)):
             P.append(("line", *a, "ISO", ""))
         P.append(("arc", q + 11, r, 3.5, 0, 360, "ISO", "")); P.append(("arc", q + 11, r, 1.75, 0, 360, "ISO", ""))
-        L(q - 6.5, r, q + 3.5, r, "OSY"); L(q + 6.2, r, q + 15.8, r, "OSY"); L(q + 11, r - 4.8, q + 11, r + 4.8, "OSY")
+        L(q - 6.5, r, q + 3.5, r, "OSY"); L(q + 6.2, r, q + 15.8, r, "OSY"); L(q + 11, r - 4.4, q + 11, r + 4.4, "OSY")
         return dict(volume=round(vol, 2), mass=round(mass, 1), size=[round(float(a), 2) for a in self.m.size])
 
 

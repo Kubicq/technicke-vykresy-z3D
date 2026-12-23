@@ -5,7 +5,7 @@ const say = progress => postMessage({ progress });
 let py, occt;
 
 const ready = (async () => {
-  say('Připravuji výpočet. Poprvé to chvíli trvá…');
+  postMessage({ boot: 'Aplikace se ještě stahuje (poprvé asi 20 MB). Soubor už ale můžeš vybrat.' });
   py = await loadPyodide();
   const { packages, wheels } = await (await fetch('balicky.json')).json();
   await py.loadPackage([...packages, ...wheels.map(w => new URL('wheels/' + w, self.location).href)]);
@@ -74,7 +74,7 @@ let queue = ready.catch(e => { console.error(e); postMessage({ fatal: 'Výpočet
 onmessage = ({ data: d }) => {
   queue = queue.then(async () => {
     let r;
-    try { r = await run(d); if (d.url == '/api/config') say(''); }
+    try { r = await run(d); if (d.url == '/api/config') postMessage({ boot: '' }); }
     catch (e) {
       console.error(e);
       const t = /memory/i.test(e.message) ? 'Model je na prohlížeč moc velký.' : e.type ? 'Při výpočtu nastala chyba.' : e.message;

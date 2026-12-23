@@ -59,6 +59,12 @@ def test_dxf_a_pdf_jsou_v_meritku():
     assert export.pdf(sh)[:4] == b"%PDF"
 
 
+def test_razitko_bez_nastaveni_tisku():
+    sh = Drawing(orient(load(D / "deska.stl"))).build({"meta": {"tol": "±0,1 mm"}})
+    t = export.svg(sh)
+    assert "±0,1 mm" in t and not any(x in t for x in ("Vrstva", "výplň", "Podpěry"))
+
+
 def test_skryti_a_prepis_koty():
     dr = Drawing(orient(load(D / "deska.stl")))
     i = next(i for i in dr.build().items if i["text"] == "80")["id"]

@@ -8,6 +8,8 @@ body{margin:0;height:100vh;display:grid;grid-template:52px 1fr/288px 1fr 288px;f
 header{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--ink);color:#fff}
 header h1{font-size:17px;font-weight:600;margin:0}
 #file{color:#b9c6cf;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header nav{display:flex;gap:14px;margin-right:6px}header a{color:#b9c6cf}header a:hover{color:#fff}
+#boot{margin:18px 0 0!important}#boot:empty{display:none}
 aside{background:var(--panel);overflow:auto;padding:14px 16px}
 aside:first-of-type{border-right:1px solid var(--line)}aside:last-of-type{border-left:1px solid var(--line)}
 h2{font-size:14px;margin:18px 0 8px}h2:first-child{margin-top:0}
@@ -36,7 +38,8 @@ main{position:relative;overflow:auto;padding:18px;display:flex;flex-direction:co
 #sheet.pick,#sheet.pick .it{cursor:crosshair}#sheet.pick .it{pointer-events:none}
 #items .del{grid-column:2;justify-self:start;padding:1px 8px;margin-top:-2px}
 .hint{color:var(--mut);margin:4px 0 10px}
-@media(max-width:1000px){body{height:auto;grid-template:52px auto auto auto/1fr}aside{border:0!important}main{min-height:60vh}}
+@media(max-width:760px){header{flex-wrap:wrap;padding:8px 12px}body{grid-template-rows:auto auto auto auto!important}header button{padding:5px 10px}}
+@media(max-width:1000px){body{height:auto;grid-template:52px auto auto auto/1fr}aside{border:0!important}header{order:-2}main{order:-1;min-height:60vh}}
 @media print{
  body.has{display:block;height:auto;background:#fff}
  .has>header,.has>aside,.has #zoom,.has #msg,.has #drop,.has #ovl{display:none!important}
@@ -47,6 +50,7 @@ main{position:relative;overflow:auto;padding:18px;display:flex;flex-direction:co
 }
 </style><style id="page"></style></head><body>
 <header><h1>Výkres z 3D modelu</h1><span id="file"></span>
+<nav><a href="https://github.com/Kubicq/technicke-vykresy-z3D#readme" target="_blank" rel="noopener">Návod</a><a href="https://github.com/Kubicq/technicke-vykresy-z3D" target="_blank" rel="noopener">GitHub</a></nav>
 <button class="sec" id="open">Otevřít model</button><button class="sec" data-x="dxf" disabled>Stáhnout DXF</button><button data-x="pdf" disabled>Stáhnout PDF</button></header>
 <aside id="left">
 <h2>List</h2>
@@ -65,16 +69,11 @@ main{position:relative;overflow:auto;padding:18px;display:flex;flex-direction:co
 <h2>Razítko</h2>
 <label>Název<input data-m="title"></label><label>Číslo výkresu<input data-m="number"></label>
 <label>Kreslil<input data-m="author"></label><label>Revize<input data-m="rev" placeholder="A"></label>
-<h2>Tisk</h2>
 <label>Materiál<select data-m="material"></select></label>
 <label>Tolerance<input data-m="tol" placeholder="±0,2 mm"></label>
-<label>Vrstva<input data-m="layer" placeholder="0,2 mm"></label>
-<label>Počet stěn<input data-m="walls" type="number" min="1" max="50" placeholder="3"></label>
-<label>Výplň v %<input data-m="infill" type="number" min="0" max="100" placeholder="20"></label>
-<label>Podpěry<select data-m="supports"><option value="">neuvedeno</option><option>bez podpěr</option><option>s podpěrami</option></select></label>
 </aside>
 <main><div id="msg" role="status"></div>
-<div id="drop"><b>Přetáhni sem model</b><p>STL, 3MF, OBJ nebo STEP. Soubor zůstává v tomto počítači.</p><button id="pick">Vybrat soubor</button></div>
+<div id="drop"><b>Přetáhni sem model</b><p>STL, 3MF, OBJ nebo STEP. Soubor zůstává v tomto počítači.</p><button id="pick">Vybrat soubor</button><p id="boot" role="status"></p></div>
 <div id="zoom" hidden><button class="lite" data-z="-1" aria-label="Zmenšit">−</button><button class="lite" data-z="0">Celý list</button><button class="lite" data-z="1" aria-label="Zvětšit">+</button></div>
 <div id="sheet" hidden></div></main>
 <aside id="right"><div id="warn"></div><div id="add" hidden><h2>Přidat kótu</h2><div id="tools"><button class="lite" data-t="h" aria-pressed="false">Vodorovná</button><button class="lite" data-t="v" aria-pressed="false">Svislá</button><button class="lite" data-t="a" aria-pressed="false">Šikmá</button><button class="lite" data-t="d" aria-pressed="false">Průměr, rádius</button><button class="lite" data-t="note" aria-pressed="false">Poznámka</button></div></div><h2>Kóty</h2>
@@ -94,7 +93,7 @@ function opt(){const o={meta:{},ov,custom};
   o[k]=['top','side','hidden'].includes(k)?(v=='auto'?v:v=='1'):k=='rot'?(v=='auto'?null:+v):k=='sectionPos'?v/100:v});
  $$('[data-m]').forEach(e=>o.meta[e.dataset.m]=e.value.trim());return o}
 function save(){if(!model)return;const v={};$$('[data-o],[data-m]').forEach(e=>v[e.dataset.o||'m.'+e.dataset.m]=e.type=='checkbox'?e.checked:e.value);
- store('model:'+model.name,{v,ov,custom});store('common',Object.fromEntries(['author','material','tol','layer','walls','infill'].map(k=>['m.'+k,v['m.'+k]])))}
+ store('model:'+model.name,{v,ov,custom});store('common',Object.fromEntries(['author','material','tol'].map(k=>['m.'+k,v['m.'+k]])))}
 function fill(v){$$('[data-o],[data-m]').forEach(e=>{const k=e.dataset.o||'m.'+e.dataset.m;if(v&&k in v){if(e.type=='checkbox')e.checked=v[k];else e.value=v[k]}})}
 const defaults={};
 async function draw(){if(!model)return;const n=++seq,o=opt();save();$('#posl').style.display=['x','y'].includes(o.section)?'':'none';
