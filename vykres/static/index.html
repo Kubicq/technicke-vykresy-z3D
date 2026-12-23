@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Výkres z 3D modelu</title>
+<!--web--><style>
+:root{--bg:#e9ecee;--panel:#fbfcfc;--ink:#1b2730;--mut:#5d6b75;--line:#cfd6da;--acc:#0b5cad;--accbg:#e3eefa;--warn:#8a5200;--warnbg:#fff3dc}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template:52px 1fr/288px 1fr 288px;font:14px/1.4 Bahnschrift,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+header{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--ink);color:#fff}
+header h1{font-size:17px;font-weight:600;margin:0}
+#file{color:#b9c6cf;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+aside{background:var(--panel);overflow:auto;padding:14px 16px}
+aside:first-of-type{border-right:1px solid var(--line)}aside:last-of-type{border-left:1px solid var(--line)}
+h2{font-size:14px;margin:18px 0 8px}h2:first-child{margin-top:0}
+label{display:grid;grid-template-columns:104px 1fr;align-items:center;gap:8px;margin:6px 0;color:var(--mut)}
+input,select,textarea{font:inherit;color:var(--ink);width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:4px;background:#fff}
+input[type=checkbox]{width:auto;justify-self:start}input[type=range]{padding:0}
+button{font:inherit;padding:7px 14px;border-radius:4px;border:1px solid transparent;cursor:pointer;background:var(--acc);color:#fff}
+button.sec{background:transparent;border-color:#6d7f8c;color:#fff}button.lite{background:transparent;border-color:var(--line);color:var(--ink);padding:4px 10px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid #4c9bea;outline-offset:1px}
+main{position:relative;overflow:auto;padding:18px;display:flex;flex-direction:column}
+#zoom[hidden]{display:none!important}#zoom{position:sticky;left:0;top:0;z-index:2;display:flex;gap:4px;height:0}#zoom button{height:30px;background:var(--panel)}
+#sheet{margin:auto;flex:none;width:100%;box-shadow:0 1px 8px #0003;background:#fff}#sheet svg{display:block;width:100%;height:auto;user-select:none}
+#sheet .it{cursor:move}#sheet .it:hover,#sheet .it.on{--c:var(--acc)}
+#sheet .it:hover path,#sheet .it.on path{stroke:var(--acc)}#sheet .it:hover text,#sheet .it.on text{fill:var(--acc)}
+#sheet .it path{pointer-events:stroke}#sheet text,#sheet rect{pointer-events:all}
+#drop{margin:auto;width:min(560px,100%);padding:56px 32px;text-align:center;border:2px dashed #9aa9b3;border-radius:8px;background:var(--panel)}
+#drop.over{border-color:var(--acc);background:var(--accbg)}#drop b{display:block;font-size:20px;margin-bottom:6px}#drop p{color:var(--mut);margin:0 0 18px}
+#msg{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:8px 14px;border-radius:4px;background:var(--ink);color:#fff;display:none;z-index:3;max-width:80%}
+#msg.err{background:#a32218}
+#warn div{background:var(--warnbg);color:var(--warn);padding:7px 9px;border-radius:4px;margin-bottom:6px}
+#items>div{display:grid;grid-template-columns:18px 1fr;gap:8px;align-items:start;padding:3px 0}
+#items .on textarea{border-color:var(--acc);background:var(--accbg)}
+#items textarea{resize:none;overflow:hidden;line-height:1.3}#items .off textarea{opacity:.5}
+#tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:18px}#tools button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#sheet.pick,#sheet.pick .it{cursor:crosshair}#sheet.pick .it{pointer-events:none}
+#items .del{grid-column:2;justify-self:start;padding:1px 8px;margin-top:-2px}
+.hint{color:var(--mut);margin:4px 0 10px}
+@media(max-width:1000px){body{height:auto;grid-template:52px auto auto auto/1fr}aside{border:0!important}main{min-height:60vh}}
+@media print{
+ body.has{display:block;height:auto;background:#fff}
+ .has>header,.has>aside,.has #zoom,.has #msg,.has #drop,.has #ovl{display:none!important}
+ .has main{display:block;padding:0;overflow:visible;min-height:0}
+ .has #sheet{width:var(--w)!important;height:var(--h);margin:0;box-shadow:none;overflow:hidden;break-inside:avoid}
+ .has #sheet svg{width:var(--w);height:auto}
+ .has #sheet .it path[stroke]{stroke:#111!important}.has #sheet .it path:not([stroke]){stroke:none!important}.has #sheet .it text{fill:#111!important}
+}
+</style><style id="page"></style></head><body>
+<header><h1>Výkres z 3D modelu</h1><span id="file"></span>
+<button class="sec" id="open">Otevřít model</button><button class="sec" data-x="dxf" disabled>Stáhnout DXF</button><button data-x="pdf" disabled>Stáhnout PDF</button></header>
+<aside id="left">
+<h2>List</h2>
+<label>Formát<select data-o="sheet"></select></label>
+<label>Měřítko<select data-o="scale"></select></label>
+<h2>Poloha dílu</h2>
+<label>Nahoru míří<select data-o="up"></select></label>
+<label>Otočení<select data-o="rot"><option value="auto">automaticky</option><option>0</option><option>90</option><option>180</option><option>270</option></select></label>
+<h2>Pohledy</h2>
+<label>Řez<select data-o="section"><option value="auto">automaticky</option><option value="none">bez řezu</option><option value="y">rovnoběžný s nárysem</option><option value="x">rovnoběžný s bokorysem</option></select></label>
+<label id="posl">Poloha řezu<input type="range" min="1" max="99" data-o="sectionPos"></label>
+<label>Půdorys<select data-o="top"><option value="auto">automaticky</option><option value="1">vždy</option><option value="0">nikdy</option></select></label>
+<label>Bokorys<select data-o="side"><option value="auto">automaticky</option><option value="1">vždy</option><option value="0">nikdy</option></select></label>
+<label>Skryté hrany<select data-o="hidden"><option value="auto">automaticky</option><option value="1">kreslit</option><option value="0">nekreslit</option></select></label>
+<label>Izometrie<input type="checkbox" data-o="iso" checked></label>
+<h2>Razítko</h2>
+<label>Název<input data-m="title"></label><label>Číslo výkresu<input data-m="number"></label>
+<label>Kreslil<input data-m="author"></label><label>Revize<input data-m="rev" placeholder="A"></label>
+<h2>Tisk</h2>
+<label>Materiál<select data-m="material"></select></label>
+<label>Tolerance<input data-m="tol" placeholder="±0,2 mm"></label>
+<label>Vrstva<input data-m="layer" placeholder="0,2 mm"></label>
+<label>Počet stěn<input data-m="walls" type="number" min="1" max="50" placeholder="3"></label>
+<label>Výplň v %<input data-m="infill" type="number" min="0" max="100" placeholder="20"></label>
+<label>Podpěry<select data-m="supports"><option value="">neuvedeno</option><option>bez podpěr</option><option>s podpěrami</option></select></label>
+</aside>
+<main><div id="msg" role="status"></div>
+<div id="drop"><b>Přetáhni sem model</b><p>STL, 3MF, OBJ nebo STEP. Soubor zůstává v tomto počítači.</p><button id="pick">Vybrat soubor</button></div>
+<div id="zoom" hidden><button class="lite" data-z="-1" aria-label="Zmenšit">−</button><button class="lite" data-z="0">Celý list</button><button class="lite" data-z="1" aria-label="Zvětšit">+</button></div>
+<div id="sheet" hidden></div></main>
+<aside id="right"><div id="warn"></div><div id="add" hidden><h2>Přidat kótu</h2><div id="tools"><button class="lite" data-t="h" aria-pressed="false">Vodorovná</button><button class="lite" data-t="v" aria-pressed="false">Svislá</button><button class="lite" data-t="a" aria-pressed="false">Šikmá</button><button class="lite" data-t="d" aria-pressed="false">Průměr, rádius</button><button class="lite" data-t="note" aria-pressed="false">Poznámka</button></div></div><h2>Kóty</h2>
+<p class="hint" id="kh">Po otevření modelu tu bude seznam kót.</p><div id="items"></div>
+<button class="lite" id="reset" hidden>Vrátit automatické kóty do původního stavu</button></aside>
+<input type="file" id="inp" accept=".stl,.3mf,.obj,.ply,.off,.step,.stp" hidden>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let model=null,ov={},custom=[],tool=null,first=null,hov=null,seq=0,timer,sel=null,last=null;
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
+function msg(t,err){const m=$('#msg');m.textContent=t||'';m.className=err?'err':'';m.style.display=t?'block':'none'}
+async function api(u,o){let r;try{r=await(window.backend||fetch)(u,o)}catch(e){throw Error(window.backend?e.message:'Aplikace neodpovídá. Zkontroluj, jestli běží okno spustit.bat.')}
+ if(!r.ok){let e='Něco se nepovedlo ('+r.status+').';try{e=(await r.json()).error||e}catch{}throw Error(e)}return r}
+const post=(u,b)=>api(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+function opt(){const o={meta:{},ov,custom};
+ $$('[data-o]').forEach(e=>{const k=e.dataset.o,v=e.type=='checkbox'?e.checked:e.value;
+  o[k]=['top','side','hidden'].includes(k)?(v=='auto'?v:v=='1'):k=='rot'?(v=='auto'?null:+v):k=='sectionPos'?v/100:v});
+ $$('[data-m]').forEach(e=>o.meta[e.dataset.m]=e.value.trim());return o}
+function save(){if(!model)return;const v={};$$('[data-o],[data-m]').forEach(e=>v[e.dataset.o||'m.'+e.dataset.m]=e.type=='checkbox'?e.checked:e.value);
+ store('model:'+model.name,{v,ov,custom});store('common',Object.fromEntries(['author','material','tol','layer','walls','infill'].map(k=>['m.'+k,v['m.'+k]])))}
+function fill(v){$$('[data-o],[data-m]').forEach(e=>{const k=e.dataset.o||'m.'+e.dataset.m;if(v&&k in v){if(e.type=='checkbox')e.checked=v[k];else e.value=v[k]}})}
+const defaults={};
+async function draw(){if(!model)return;const n=++seq,o=opt();save();$('#posl').style.display=['x','y'].includes(o.section)?'':'none';
+ const t=setTimeout(()=>msg('Kreslím výkres…'),250);
+ try{const d=await(await post('/api/draw',{id:model.id,opt:o})).json();if(n!=seq)return;last=d;
+  $('#sheet').innerHTML=d.svg;
+  const {width:pw,height:ph}=$('#sheet svg').viewBox.baseVal; // papír pro tisk podle formátu výkresu
+  $('#page').textContent=`@page{size:${pw}mm ${ph}mm;margin:0}`;$('#sheet').style.setProperty('--w',pw+'mm');$('#sheet').style.setProperty('--h',`calc(${ph}mm - 1px)`);document.body.classList.add('has');$('#sheet').hidden=$('#zoom').hidden=false;$('#drop').style.display='none';
+  $('#warn').replaceChildren(...d.warnings.map(w=>{const e=document.createElement('div');e.textContent=w;return e}));
+  if(d.info.cutPos!=null&&o.section=='auto')$('[data-o=sectionPos]').value=Math.round(d.info.cutPos*100);
+  $('#file').textContent=`${model.name} · ${d.info.size.map(x=>String(x).replace('.',',')).join(' × ')} mm · ${d.sheet.replace('-V',' na výšku')} · ${d.scale}`;
+  if(tool)setTool(null);list(d.items);mark();$$('[data-x]').forEach(b=>b.disabled=false);msg('')}
+ catch(e){if(n==seq)msg(e.message,1)}finally{clearTimeout(t)}}
+const later=(ms=350)=>{clearTimeout(timer);timer=setTimeout(draw,ms)};
+function set(id,p){ov[id]={...ov[id],...p};later(p.text!==undefined?500:0)}
+function list(items){$('#kh').textContent=items.length?'Text můžeš přepsat, odškrtnutím kótu skryješ. Ve výkresu ji přesuneš tažením. Přiblížíš kolečkem s Ctrl.':'Na tomto dílu není co kótovat.';
+ $('#add').hidden=false;$('#reset').hidden=!Object.keys(ov).some(k=>!k.startsWith('vlastni:'));const act=document.activeElement?.dataset?.id;if(act){return}
+ $('#items').replaceChildren(...items.map(i=>{const d=document.createElement('div');d.dataset.r=i.id;d.className=i.hide?'off':'';
+  const c=document.createElement('input');c.type='checkbox';c.checked=!i.hide;c.setAttribute('aria-label','Zobrazit kótu '+i.text);c.onchange=()=>set(i.id,{hide:!c.checked});
+  const t=document.createElement('textarea');t.value=i.text;t.rows=i.text.split('\n').length;t.dataset.id=i.id;t.setAttribute('aria-label','Text kóty');
+  t.oninput=()=>set(i.id,{text:t.value});t.onfocus=()=>{sel=i.id;mark()};t.onblur=()=>setTimeout(()=>last&&list(last.items));d.append(c,t);
+  if(i.id.startsWith('vlastni:')){const x=document.createElement('button');x.className='lite del';x.textContent='Smazat';x.setAttribute('aria-label','Smazat kótu '+i.text);x.onclick=()=>drop(i.id);d.append(x)}return d}));
+ if(focusId){const t=$$('#items textarea').find(e=>e.dataset.id==focusId);focusId=null;if(t){t.focus();t.select()}}}
+let focusId=null;
+function drop(id){custom=custom.filter(c=>c.id!=id);delete ov[id];if(sel==id)sel=null;later(0)}
+// --- ruční kóty: výběr bodů se záchytem na hrany a středy
+const NS='http://www.w3.org/2000/svg',NAMES={h:'vodorovnou kótu',v:'svislou kótu',a:'šikmou kótu'};
+const cz=v=>String(+v.toFixed(2)).replace('.',',');
+function setTool(t){tool=t;first=hov=null;$$('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t));$('#sheet').classList.toggle('pick',!!t);
+ $('#ovl')?.remove();if(t){sel=null;mark();hint()}else msg('')}
+function hint(x){const at=hov?.mid?' Zachyceno na střed.':hov?' Zachyceno na hranu.':'';msg(tool=='d'?'Klikni na kružnici nebo oblouk.':tool=='note'?'Klikni na místo, ke kterému poznámka patří.':
+ first?`Klikni na druhý bod${x?': '+x+' mm':''}.${at}`:`Klikni na první bod pro ${NAMES[tool]}.${at}`)}
+const mmpx=()=>{const v=$('#sheet svg');return v.viewBox.baseVal.width/v.getBoundingClientRect().width};
+const toSheet=(v,q)=>[v.x+(q[0]-v.x0)*v.scale,last_h()-v.y-(q[1]-v.y0)*v.scale],last_h=()=>$('#sheet svg').viewBox.baseVal.height;
+function locate(e){const b=$('#sheet svg').getBoundingClientRect(),k=mmpx(),x=(e.clientX-b.x)*k,y=(e.clientY-b.y)*k;let best=null,lim=14*k;
+ for(const v of last.views){if(first&&v.name!=first.view)continue;
+  if(tool=='d'){const [qx,qy]=[v.x0+(x-v.x)/v.scale,v.y0+(last_h()-y-v.y)/v.scale];
+   for(const c of v.circles){const d=Math.abs(Math.hypot(qx-c[0],qy-c[1])-c[2])*v.scale;if(d<lim){lim=d;best={view:v.name,v,p:[c[0],c[1]],r:c[2]}}}}
+  else{v.mid??=new Set(v.circles.filter(c=>c[3]).map(c=>c[0].toFixed(2)+'|'+c[1].toFixed(2)));
+   for(const q of v.snaps){const [a,c]=toSheet(v,q),m=v.mid.has(q[0].toFixed(2)+'|'+q[1].toFixed(2)),e=Math.hypot(a-x,c-y),d=m?e*.4:e; // střed díry má přednost
+    if(e<14*k&&d<lim){lim=d;best={view:v.name,v,p:q,mid:m}}}}}
+ if(!best&&tool=='note')for(const v of last.views){const q=[v.x0+(x-v.x)/v.scale,v.y0+(last_h()-y-v.y)/v.scale];
+  if(q[0]>=v.x0&&q[0]<=v.x0+v.w&&q[1]>=v.y0&&q[1]<=v.y0+v.h)best={view:v.name,v,p:q}}
+ return best}
+const size=(a,b)=>tool=='h'?Math.abs(a[0]-b[0]):tool=='v'?Math.abs(a[1]-b[1]):Math.hypot(a[0]-b[0],a[1]-b[1]);
+function overlay(){$('#ovl')?.remove();const g=document.createElementNS(NS,'g'),k=mmpx();g.id='ovl';g.setAttribute('pointer-events','none');
+ const el=(n,a)=>{const e=document.createElementNS(NS,n);for(const i in a)e.setAttribute(i,a[i]);g.append(e)},st={fill:'none',stroke:'#0b5cad','stroke-width':2*k};
+ for(const q of [first,hov])if(q){const [x,y]=toSheet(q.v,q.p);el('circle',{cx:x,cy:y,r:q.r?q.r*q.v.scale:5*k,...st})}
+ if(first&&hov){const a=toSheet(first.v,first.p),b=toSheet(hov.v,hov.p);el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],...st,'stroke-width':k})}
+ $('#sheet svg').append(g)}
+function pick(e){const q=locate(e);if(!q){msg(tool=='d'?'Tady žádná kružnice není. Klikni přímo na její obrys.':'Tady není žádný bod. Klikni na roh, konec hrany nebo střed díry.',1);return}
+ const c={id:'vlastni:'+Date.now().toString(36),type:tool,view:q.view,p:q.p,up:$('[data-o=up]').value,rot:last.rot};
+ if('hva'.includes(tool)){if(!first){first=q;hov=null;overlay();hint();return}
+  if(size(first.p,q.p)<.02){msg('Mezi těmito body je v tomto směru nulová vzdálenost. Vyber jiný druhý bod.',1);return}
+  c.p=first.p;c.q=q.p}
+ if(tool=='d')c.r=q.r;if(tool=='note')focusId=c.id;
+ custom.push(c);setTool(null);sel=c.id;later(0)}
+$$('[data-t]').forEach(b=>b.onclick=()=>setTool(tool==b.dataset.t?null:b.dataset.t));
+$('#sheet').addEventListener('pointermove',e=>{if(!tool||!last)return;hov=locate(e);overlay();hint(first&&hov?cz(size(first.p,hov.p)):'')});
+function mark(){$$('#sheet .it').forEach(e=>e.classList.toggle('on',e.dataset.id==sel));
+ $$('#items>div').forEach(e=>{const on=e.dataset.r==sel;e.classList.toggle('on',on);if(on)e.scrollIntoView({block:'nearest'})})}
+$('#sheet').addEventListener('pointerdown',e=>{if(e.button)return;if(tool){e.preventDefault();pick(e);return}const g=e.target.closest('.it');if(!g){sel=null;mark();return}
+ e.preventDefault();document.activeElement?.blur();sel=g.dataset.id;mark();const s=$('#sheet svg'),k=s.viewBox.baseVal.width/s.getBoundingClientRect().width,x=e.clientX,y=e.clientY;
+ const gs=$$('#sheet .it').filter(q=>q.dataset.id==sel);let dx=0,dy=0;
+ const mv=v=>{dx=(v.clientX-x)*k;dy=(v.clientY-y)*k;gs.forEach(q=>q.setAttribute('transform',`translate(${dx} ${dy})`))};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+  if(Math.hypot(dx,dy)>.4){const o=ov[sel]||{};set(sel,{dx:(o.dx||0)+dx,dy:(o.dy||0)-dy})}else gs.forEach(q=>q.removeAttribute('transform'))};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&tool){setTool(null);return}if((e.key=='Delete'||e.key=='Backspace')&&sel&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();sel.startsWith('vlastni:')?drop(sel):set(sel,{hide:true})}});
+let zoom=1;function setZoom(z,cx,cy){const m=$('main'),q=zoom;zoom=Math.min(6,Math.max(1,z));cx??=m.clientWidth/2;cy??=m.clientHeight/2;
+ const l=(m.scrollLeft+cx)*zoom/q-cx,t=(m.scrollTop+cy)*zoom/q-cy;$('#sheet').style.width=zoom*100+'%';m.scrollLeft=l;m.scrollTop=t}
+$$('[data-z]').forEach(b=>b.onclick=()=>setZoom(+b.dataset.z?zoom*(b.dataset.z>0?1.4:1/1.4):1));
+$('main').addEventListener('wheel',e=>{if(!e.ctrlKey||$('#sheet').hidden)return;e.preventDefault();const b=$('main').getBoundingClientRect();setZoom(zoom*Math.exp(-e.deltaY/400),e.clientX-b.x,e.clientY-b.y)},{passive:false});
+async function load(f){if(!f)return;msg('Načítám '+f.name+'…');const b=new FormData();b.append('file',f);
+ try{const m=await(await api('/api/model',{method:'POST',body:b})).json();model=m;ov={};custom=[];setTool(null);sel=null;last=null;
+  fill(defaults);fill(store('common'));const s=store('model:'+m.name);
+  if(s){fill(s.v);ov=s.ov||{};custom=s.custom||[]}else $('[data-m=title]').value=m.name.replaceAll('_',' ');
+  await draw()}catch(e){msg(e.message,1)}$('#inp').value=''}
+$('#pick').onclick=$('#open').onclick=()=>$('#inp').click();$('#inp').onchange=e=>load(e.target.files[0]);
+addEventListener('dragover',e=>{e.preventDefault();$('#drop').classList.add('over')});addEventListener('dragleave',()=>$('#drop').classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();$('#drop').classList.remove('over');load(e.dataTransfer.files[0])});
+$$('[data-o],[data-m]').forEach(e=>e.addEventListener(e.tagName=='SELECT'||e.type=='checkbox'?'change':'input',()=>later(e.tagName=='SELECT'?0:350)));
+$('#reset').onclick=()=>{ov=Object.fromEntries(Object.entries(ov).filter(([k])=>k.startsWith('vlastni:')));last=null;draw()};
+$$('[data-x]').forEach(b=>b.onclick=async()=>{const t=b.textContent;b.disabled=true;b.textContent='Připravuji…';try{
+ const r=await(await post('/api/export/'+b.dataset.x,{id:model.id,opt:opt()})).blob(),a=document.createElement('a');
+ a.href=URL.createObjectURL(r);a.download=model.name+'.'+b.dataset.x;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+ catch(e){msg(e.message,1)}b.disabled=false;b.textContent=t});
+(async()=>{try{const c=await(await api('/api/config')).json(),add=(s,a)=>$(s).append(...a.map(([v,t])=>new Option(t,v)));
+ add('[data-o=sheet]',[['auto','automaticky'],...c.sheets.map(s=>[s,s.replace('-V',' na výšku')])]);
+ add('[data-o=scale]',[['auto','automaticky'],...c.scales.map(s=>[s.v,s.t])]);add('[data-o=up]',c.ups.map(u=>[u,u]));add('[data-m=material]',c.materials.map(u=>[u,u]));
+ $$('[data-o],[data-m]').forEach(e=>defaults[e.dataset.o||'m.'+e.dataset.m]=e.type=='checkbox'?e.checked:e.value);fill(store('common'));$('#posl').style.display='none'}catch(e){msg(e.message,1)}})();
+</script></body></html>

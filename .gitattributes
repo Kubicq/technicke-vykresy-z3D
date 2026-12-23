@@ -1,0 +1,5 @@
+* text=auto
+*.bat text eol=crlf
+*.step -text
+*.stl binary
+*.ttf binary

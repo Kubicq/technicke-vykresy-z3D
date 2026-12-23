@@ -1,0 +1,14 @@
+build123d
+ezdxf
+reportlab
+flask>=3.1
+trimesh
+scipy
+numpy
+shapely
+networkx
+rtree
+embreex
+lxml
+pymupdf
+manifold3d
