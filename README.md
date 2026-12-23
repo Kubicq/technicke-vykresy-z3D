@@ -4,6 +4,7 @@ Z STL, 3MF, OBJ nebo STEP vytvoří okótovaný technický výkres v PDF a DXF. 
 
 **[Otevřít v prohlížeči](https://kubicq.github.io/technicke-vykresy-z3D/)**. Nic se neinstaluje a model neopustí počítač, celý výpočet běží v prohlížeči.
 První spuštění stáhne asi 20 MB.
+Počítá se jen návštěvnost stránky přes GoatCounter, bez cookies. O modelech se nic neodesílá.
 
 > Je to veskrze amatérský počin pro základní, jednoduché výkresy. Ale je zdarma, a to se počítá.
 
