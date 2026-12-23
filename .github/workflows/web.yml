@@ -37,6 +37,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python web/build.py
+        env:
+          GOATCOUNTER: ${{ vars.GOATCOUNTER }}   # název účtu, prázdné = bez počítadla
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

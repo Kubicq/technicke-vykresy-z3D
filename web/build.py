@@ -1,6 +1,8 @@
 """Sestaví statickou webovou verzi do složky dist: python web/build.py"""
 from pathlib import Path
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -35,5 +37,12 @@ for a, b in [
 ]:
     assert html.count(a) == 1, a
     html = html.replace(a, b)
+# Počítadlo návštěv: jen obrázek s adresou stránky a odkud návštěvník přišel, žádný cizí skript ani cookies.
+gc = os.environ.get("GOATCOUNTER", "").strip()
+if gc:
+    assert re.fullmatch(r"[a-z0-9-]+", gc), "GOATCOUNTER má být jen název účtu, např. vykresy"
+    html = html.replace("</body>", f"""<script>
+new Image().src = 'https://{gc}.goatcounter.com/count?' + new URLSearchParams({{p: '/vykresy', t: document.title, r: document.referrer, rnd: Math.random().toString(36).slice(2)}});
+</script></body>""")
 (OUT / "index.html").write_text(html, encoding="utf-8")
 print("Hotovo:", OUT, f"{sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file()) / 1e6:.1f} MB")
