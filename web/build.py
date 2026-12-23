@@ -1,5 +1,6 @@
 """Sestaví statickou webovou verzi do složky dist: python web/build.py"""
 from pathlib import Path
+import hashlib
 import json
 import os
 import re
@@ -24,8 +25,13 @@ with zipfile.ZipFile(OUT / "vykres.zip", "w", zipfile.ZIP_DEFLATED) as z:
     for p in [*(ROOT / "vykres").glob("*.py"), *(ROOT / "vykres/pismo").iterdir()]:
         if p.name not in ("app.py", "__main__.py"):
             z.write(p, p.relative_to(ROOT).as_posix())
+# Verze v adresách: po nasazení si prohlížeč nesmí vzít část souborů ze staré mezipaměti.
+src = [ROOT / "web/backend.js", ROOT / "web/worker.js", ROOT / "web/build.py", *sorted((ROOT / "vykres").glob("*.py"))]
+ver = hashlib.sha256(b"".join(p.read_bytes().replace(b"\r\n", b"\n") for p in src)).hexdigest()[:10]
 for f in ("backend.js", "worker.js"):
-    shutil.copy(ROOT / "web" / f, OUT)
+    t = (ROOT / "web" / f).read_text(encoding="utf-8")
+    assert "?v=VERZE" in t
+    (OUT / f).write_text(t.replace("?v=VERZE", "?v=" + ver), encoding="utf-8")
 for f in ("Barlow-Regular.ttf", "Barlow-OFL.txt"):
     shutil.copy(ROOT / "vykres/pismo" / f, OUT)
 
@@ -33,7 +39,7 @@ html = (ROOT / "vykres/static/index.html").read_text(encoding="utf-8")
 for a, b in [
     ("<!--web-->", '<style>@font-face{font-family:Barlow;src:url(Barlow-Regular.ttf)}</style>'),
     ("font:14px/1.4 Bahnschrift,", "font:14px/1.4 Barlow,"),
-    ("<script>\nconst $=", '<script src="backend.js"></script>\n<script>\nconst $='),
+    ("<script>\nconst $=", f'<script src="backend.js?v={ver}"></script>\n<script>\nconst $='),
 ]:
     assert html.count(a) == 1, a
     html = html.replace(a, b)

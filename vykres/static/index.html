@@ -96,7 +96,9 @@ function save(){if(!model)return;const v={};$$('[data-o],[data-m]').forEach(e=>v
  store('model:'+model.name,{v,ov,custom});store('common',Object.fromEntries(['author','material','tol'].map(k=>['m.'+k,v['m.'+k]])))}
 function fill(v){$$('[data-o],[data-m]').forEach(e=>{const k=e.dataset.o||'m.'+e.dataset.m;if(v&&k in v){if(e.type=='checkbox')e.checked=v[k];else e.value=v[k]}})}
 const defaults={};
-async function draw(){if(!model)return;const n=++seq,o=opt();save();$('#posl').style.display=['x','y'].includes(o.section)?'':'none';
+let tols={};const tolHint=()=>$('[data-m=tol]').placeholder=tols[$('[data-m=material]').value]||'';
+$('[data-m=material]').addEventListener('change',tolHint);
+async function draw(){tolHint();if(!model)return;const n=++seq,o=opt();save();$('#posl').style.display=['x','y'].includes(o.section)?'':'none';
  const t=setTimeout(()=>msg('Kreslím výkres…'),250);
  try{const d=await(await post('/api/draw',{id:model.id,opt:o})).json();if(n!=seq)return;last=d;
   $('#sheet').innerHTML=d.svg;
@@ -183,6 +185,6 @@ $$('[data-x]').forEach(b=>b.onclick=async()=>{const t=b.textContent;b.disabled=t
  catch(e){msg(e.message,1)}b.disabled=false;b.textContent=t});
 (async()=>{try{const c=await(await api('/api/config')).json(),add=(s,a)=>$(s).append(...a.map(([v,t])=>new Option(t,v)));
  add('[data-o=sheet]',[['auto','automaticky'],...c.sheets.map(s=>[s,s.replace('-V',' na výšku')])]);
- add('[data-o=scale]',[['auto','automaticky'],...c.scales.map(s=>[s.v,s.t])]);add('[data-o=up]',c.ups.map(u=>[u,u]));add('[data-m=material]',c.materials.map(u=>[u,u]));
- $$('[data-o],[data-m]').forEach(e=>defaults[e.dataset.o||'m.'+e.dataset.m]=e.type=='checkbox'?e.checked:e.value);fill(store('common'));$('#posl').style.display='none'}catch(e){msg(e.message,1)}})();
+ add('[data-o=scale]',[['auto','automaticky'],...c.scales.map(s=>[s.v,s.t])]);add('[data-o=up]',c.ups.map(u=>[u,u]));add('[data-m=material]',Object.keys(c.materials).map(u=>[u,u]));tols=c.materials;
+ $$('[data-o],[data-m]').forEach(e=>defaults[e.dataset.o||'m.'+e.dataset.m]=e.type=='checkbox'?e.checked:e.value);fill(store('common'));tolHint();$('#posl').style.display='none'}catch(e){msg(e.message,1)}})();
 </script></body></html>

@@ -18,7 +18,10 @@ from .fonts import text_width
 
 SHEETS = {"A4": (297, 210), "A4-V": (210, 297), "A3": (420, 297), "A2": (594, 420), "A1": (841, 594)}
 SCALES = [50, 20, 10, 5, 2, 1, 1 / 2, 1 / 5, 1 / 10, 1 / 20, 1 / 50, 1 / 100]
-DENSITY = {"PLA": 1.24, "PETG": 1.27, "ABS": 1.04, "ASA": 1.07, "TPU": 1.21, "PA (nylon)": 1.13, "PC": 1.20}
+# materiál -> obecná tolerance, když ji uživatel nezadá (tisk ±0,2; kovy podle ISO 2768-1, třída m)
+MATERIALS = {**dict.fromkeys(("PLA", "PETG", "ABS", "ASA", "TPU", "PA (nylon)", "PC"), "±0,2 mm"),
+             **dict.fromkeys(("Hliník", "Ocel", "Nerez", "Mosaz", "Měď", "Bronz"), "ISO 2768-m"),
+             **dict.fromkeys(("Dřevo", "Překližka"), "±0,5 mm")}
 TITLES = {"front": "", "top": "", "side": "", "iso": ""}
 TB_W, TB_H = 180, 30
 AXN = "XYZ"
@@ -992,22 +995,19 @@ class Drawing:
         for r in (10, 19):
             L(X + 118, Y + r, x1, Y + r, thin)
         mat = m.get("material") or "PLA"
-        vol = abs(float(self.m.mesh.volume)) / 1000
-        mass = DENSITY.get(mat, 1.24) * vol
         def cell(cx_, cy_, w, lab, val, h=2.5):
             T(cx_ + 1.2, cy_ + 7.2, 1.6, lab)
             fit(cx_ + 1.2, cy_ + 2, h, val, w - 2.4)
         cells = [
-            [(40, "Materiál", mat), (38, "Hmotnost plného dílu", f"{fmt(round(mass, 1))} g"), (40, "Obecná tolerance", m.get("tol") or "±0,2 mm")],
-            [(40, "Kreslil", m.get("author") or ""), (38, "Datum", m.get("date") or date.today().strftime("%d.%m.%Y")),
-             (40, "Rozměry", "mm")],
+            [(40, "Materiál", mat), (38, "Obecná tolerance", m.get("tol") or MATERIALS.get(mat, "±0,2 mm")), (40, "Rozměry", "mm")],
+            [(78, "Kreslil", m.get("author") or ""), (40, "Datum", m.get("date") or date.today().strftime("%d.%m.%Y"))],
             [(40, "Formát", f.replace("-V", "")), (38, "List", "1 / 1"), (40, "Revize", m.get("rev") or "A")],
         ]
         for i, row in enumerate(cells):
             a, yb = X, Y + 20 - 10 * i
             for j, (w, lab, val) in enumerate(row):
                 cell(a, yb, w, lab, val); a += w
-                if j < 2:
+                if j < len(row) - 1:
                     L(a, yb, a, yb + 10, thin)
         R = X + 118
         T(R + 1.2, Y + 27.2, 1.6, "Název")
@@ -1024,7 +1024,7 @@ class Drawing:
             P.append(("line", *a, "ISO", ""))
         P.append(("arc", q + 11, r, 3.5, 0, 360, "ISO", "")); P.append(("arc", q + 11, r, 1.75, 0, 360, "ISO", ""))
         L(q - 6.5, r, q + 3.5, r, "OSY"); L(q + 6.2, r, q + 15.8, r, "OSY"); L(q + 11, r - 4.4, q + 11, r + 4.4, "OSY")
-        return dict(volume=round(vol, 2), mass=round(mass, 1), size=[round(float(a), 2) for a in self.m.size])
+        return dict(size=[round(float(a), 2) for a in self.m.size])
 
 
 def _shift(p, ox, oy):

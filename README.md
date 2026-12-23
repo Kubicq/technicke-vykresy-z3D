@@ -12,7 +12,7 @@ První spuštění stáhne asi 20 MB.
 - pohledy podle ISO E, řez A–A a izometrie, měřítko a formát listu se zvolí samy
 - rozpozná díry, zahloubení, kapsy na matky, drážky, zaoblení a roztečné kružnice, i ze STL
 - kóty jde přesunout, přepsat, skrýt a přidat vlastní; v DXF jsou lineární kóty skutečné a upravitelné
-- razítko s materiálem, tolerancí a hmotností
+- razítko s materiálem (plasty, kovy, dřevo) a obecnou tolerancí podle něj
 
 **Vlastní kóty:** v pravém panelu vyber typ a klikni na body ve výkresu. Chytají se středů a konců hran.
 Esc výběr zruší, Delete smaže označenou kótu. Když se model změní a bod už na něm není, kóta se nenakreslí a aplikace na to upozorní.

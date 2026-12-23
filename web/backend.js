@@ -1,6 +1,6 @@
 // Webová verze: místo volání místního serveru počítá ve workeru přímo v prohlížeči.
 (() => {
-  const w = new Worker('worker.js', { type: 'module' }), wait = new Map();
+  const w = new Worker('worker.js?v=VERZE', { type: 'module' }), wait = new Map();
   let n = 0, dead = null;
   const fail = t => { dead = Error(t); document.querySelector('#boot').textContent = ''; for (const p of wait.values()) p.no(dead); wait.clear(); };
   w.onmessage = ({ data: d }) => {

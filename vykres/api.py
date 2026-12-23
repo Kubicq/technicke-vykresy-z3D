@@ -8,7 +8,7 @@ import threading
 import uuid
 from . import export
 from .geometry import MESH_EXT, STEP_EXT, UPS, load, orient
-from .sheet import DENSITY, SCALES, SHEETS, Drawing, scale_text
+from .sheet import MATERIALS, SCALES, SHEETS, Drawing, scale_text
 
 MODELS: OrderedDict[str, dict] = OrderedDict()
 LOCK = threading.Lock()
@@ -20,7 +20,7 @@ class Bad(Exception):
 
 def config():
     return dict(sheets=[s for s in SHEETS], scales=[dict(v=s, t=scale_text(s)) for s in SCALES],
-                materials=list(DENSITY), ups=list(UPS))
+                materials=MATERIALS, ups=list(UPS))
 
 
 def check_name(filename):

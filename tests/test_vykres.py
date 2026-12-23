@@ -62,7 +62,16 @@ def test_dxf_a_pdf_jsou_v_meritku():
 def test_razitko_bez_nastaveni_tisku():
     sh = Drawing(orient(load(D / "deska.stl"))).build({"meta": {"tol": "±0,1 mm"}})
     t = export.svg(sh)
-    assert "±0,1 mm" in t and not any(x in t for x in ("Vrstva", "výplň", "Podpěry"))
+    assert "±0,1 mm" in t and not any(x in t for x in ("Vrstva", "výplň", "Podpěry", "Hmotnost"))
+
+
+def test_tolerance_podle_materialu():
+    dr = Drawing(orient(load(D / "deska.stl")))
+    for mat, tol in (("PLA", "±0,2 mm"), ("Hliník", "ISO 2768-m"), ("Překližka", "±0,5 mm")):
+        t = export.svg(dr.build({"meta": {"material": mat}}))
+        assert mat in t and tol in t
+    t = export.svg(dr.build({"meta": {"material": "Ocel", "tol": "±0,05 mm"}}))
+    assert "±0,05 mm" in t and "ISO 2768" not in t
 
 
 def test_skryti_a_prepis_koty():

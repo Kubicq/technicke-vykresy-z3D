@@ -7,9 +7,9 @@ let py, occt;
 const ready = (async () => {
   postMessage({ boot: 'Aplikace se ještě stahuje (poprvé asi 20 MB). Soubor už ale můžeš vybrat.' });
   py = await loadPyodide();
-  const { packages, wheels } = await (await fetch('balicky.json')).json();
+  const { packages, wheels } = await (await fetch('balicky.json?v=VERZE')).json();
   await py.loadPackage([...packages, ...wheels.map(w => new URL('wheels/' + w, self.location).href)]);
-  py.unpackArchive(await (await fetch('vykres.zip')).arrayBuffer(), 'zip');
+  py.unpackArchive(await (await fetch('vykres.zip?v=VERZE')).arrayBuffer(), 'zip');
   py.runPython(`
 import json
 from pathlib import Path

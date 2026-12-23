@@ -13,6 +13,7 @@ PORT = 8765
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024
 app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
+app.json.sort_keys = False       # materiály v zadaném pořadí
 
 
 @app.errorhandler(api.Bad)
