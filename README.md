@@ -5,6 +5,8 @@ Z STL, 3MF, OBJ nebo STEP vytvoří okótovaný technický výkres v PDF a DXF. 
 **[Otevřít v prohlížeči](https://kubicq.github.io/technicke-vykresy-z3D/)**. Nic se neinstaluje a model neopustí počítač, celý výpočet běží v prohlížeči.
 První spuštění stáhne asi 20 MB.
 
+> Je to veskrze amatérský počin pro základní, jednoduché výkresy. Ale je zdarma, a to se počítá.
+
 ![Ukázka výkresu desky s dírami a drážkou](docs/ukazka.png)
 
 - pohledy podle ISO E, řez A–A a izometrie, měřítko a formát listu se zvolí samy
@@ -50,4 +52,6 @@ python -m http.server -d dist
 Omezení: šikmé díry se nekótují (aplikace upozorní), závity se nerozpoznávají,
 sestavy se kreslí jako jeden díl bez kusovníku.
 
-Přiložené písmo Barlow je pod licencí SIL OFL (`vykres/pismo/Barlow-OFL.txt`).
+## Licence
+
+Kód je pod licencí [MIT](LICENSE). Přiložené písmo Barlow je pod licencí SIL OFL (`vykres/pismo/Barlow-OFL.txt`).

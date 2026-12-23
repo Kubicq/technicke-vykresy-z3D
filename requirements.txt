@@ -10,5 +10,4 @@ networkx
 rtree
 embreex
 lxml
-pymupdf
 manifold3d
